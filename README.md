@@ -46,16 +46,24 @@ curl -s https://wargear-turns-tracker.<your-subdomain>.workers.dev/__resync
 The site is then live at
 `https://wargear-turns-tracker.<your-subdomain>.workers.dev`.
 
+## Automatic deploys
+
+Every push to `main` deploys via GitHub Actions (`.github/workflows/deploy.yml`).
+You can also run it by hand from the repo's Actions tab ("Deploy" → "Run workflow").
+It needs one repo secret, `CLOUDFLARE_API_TOKEN`: a Cloudflare API token made from the
+"Edit Cloudflare Workers" template, saved under Settings → Secrets and variables →
+Actions.
+
 ## Day-to-day
 
 | Task | Command |
 | --- | --- |
 | Watch live logs | `npx wrangler tail` |
 | Force a poll now | `curl .../__resync` |
-| Change tracked players | edit `CORE_PLAYERS` in `wrangler.jsonc`, redeploy |
+| Change tracked players | edit `CORE_PLAYERS` in `wrangler.jsonc`, push to `main` |
 | Rotate an API key | `npx wrangler secret put PLAYERS_CONFIG`, redeploy not needed |
 | Inspect state | `npx wrangler kv key get --binding WG_STATE state` |
-| Ship a frontend change | edit `public/index.html`, `npx wrangler deploy` |
+| Ship a frontend change | edit `public/index.html`, push to `main` |
 | Step the history backfill now | `curl .../__backfill` |
 | Restart the history backfill | `npx wrangler kv key delete --binding WG_STATE history_meta` |
 
