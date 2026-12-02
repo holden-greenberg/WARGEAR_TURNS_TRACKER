@@ -642,6 +642,9 @@
         // live, so that column is blank in All time.
         let eraFinishedGames = [];
         let eraTurnStats = {};
+        // CORE_PLAYERS from the Worker. Tracked games also include strangers
+        // who joined; they count toward ratings but don't get a stats row.
+        let corePlayers = new Set();
         let statsScope = 'era';
         let history = null;          // { complete, games } once loaded
         let historyLoading = null;   // in-flight promise
@@ -729,7 +732,7 @@
                 if (!history) {
                     note.textContent = historyError ? 'Could not load historical games.' : 'Loading historical games…';
                     if (!historyError) loadHistory().then(rebuildStats);
-                    statsRows = computePlayerStats(eraFinishedGames, {});
+                    statsRows = friendsOnly(computePlayerStats(eraFinishedGames, {}));
                     renderStatsTable();
                     return;
                 }
@@ -740,17 +743,20 @@
                 eraFinishedGames.forEach(g => byId.set(String(g.gameid), g));
                 const games = [...byId.values()];
                 const pre = games.length - eraFinishedGames.length;
-                note.textContent = `${games.length} finished games (${pre} before the Tracker Era), Tracker Era players only. Avg turn time is only measured for games the tracker watched live.`
+                note.textContent = `${games.length} finished games (${pre} before the Tracker Era). Avg turn time is only measured for games the tracker watched live.`
                     + (history.complete ? '' : ' Historical backfill still running, so more games will appear.');
-                // Same roster as Tracker Era: history only deepens the sample
-                // for the group, it doesn't add everyone they ever played.
-                const eraNames = new Set(computePlayerStats(eraFinishedGames, eraTurnStats).map(r => r.name));
-                statsRows = computePlayerStats(games, {}).filter(r => eraNames.has(r.name));
+                statsRows = computePlayerStats(games, {});
             } else {
                 note.textContent = '';
                 statsRows = computePlayerStats(eraFinishedGames, eraTurnStats);
             }
+            statsRows = friendsOnly(statsRows);
             renderStatsTable();
+        }
+
+        // Friends only. If the list is missing (older Worker), show everyone.
+        function friendsOnly(rows) {
+            return corePlayers.size ? rows.filter(r => corePlayers.has(r.name)) : rows;
         }
 
         document.querySelectorAll('.scope-toggle button').forEach(b => {
@@ -770,6 +776,7 @@
                 ]);
                 const dashboard = await dashRes.json();
                 const allGames = dashboard.games || [];
+                corePlayers = new Set(Array.isArray(dashboard.core_players) ? dashboard.core_players : []);
                 const turnStats = turnStatsRes.ok ? (await turnStatsRes.json()).players || {} : {};
 
                 sectionUpdated = dashboard.section_updated || {};

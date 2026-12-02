@@ -636,6 +636,8 @@ async function handleDataRoute(pathname, env) {
     return jsonResponse({
       ...meta,
       total_games: (state.games || []).length,
+      // The friends group: Player Stats lists only these names.
+      core_players: [...readConfig(env).coreSet],
       games: state.games || [],
     });
   }
